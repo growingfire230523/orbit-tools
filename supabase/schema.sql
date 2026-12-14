@@ -82,3 +82,15 @@ alter table public.orbit_donations enable row level security;
 alter table public.orbit_sponsors  enable row level security;
 alter table public.orbit_visitors  enable row level security;
 alter table public.orbit_meta      enable row level security;
+
+-- The Node server uses the service role key, so that role needs table rights.
+-- Row level security stays on and has no policies: anon still cannot read.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on
+  public.orbit_tools,
+  public.orbit_requests,
+  public.orbit_donations,
+  public.orbit_sponsors,
+  public.orbit_visitors,
+  public.orbit_meta
+  to service_role;

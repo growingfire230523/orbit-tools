@@ -220,10 +220,25 @@ const rowToSponsor = (r) => ({ id: r.id, name: r.name, url: r.url, tier: r.tier 
 
 /* -------------------------------------------------- file store (fallback) */
 
+// Hosts such as Vercel give the code a read-only disk. Then the file store
+// keeps changes in memory for this instance only, and the app keeps running.
+let fileWritable = true;
+
 function saveNow() {
+  if (!fileWritable) return false;
   const tmp = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DB_FILE);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+    fs.renameSync(tmp, DB_FILE);
+    return true;
+  } catch (err) {
+    if (err.code === 'EROFS' || err.code === 'EACCES' || err.code === 'EPERM') {
+      fileWritable = false;
+      console.warn('[orbit] data folder is read-only; file store stays in memory. Use Supabase for saved data.');
+      return false;
+    }
+    throw err;
+  }
 }
 
 function fileSaveSoon() {
@@ -1042,15 +1057,33 @@ const server = http.createServer((req, res) => {
   serveStatic(req, res, url.pathname);
 });
 
-bootStore()
-  .catch((err) => {
+/* ------------------------------------------------ entry point for a host */
+
+// Vercel and other serverless hosts import this file instead of running it.
+const ready = bootStore();
+
+function handler(req, res) {
+  ready.catch((err) => {
     console.error('[orbit] store boot failed:', err);
-    process.exit(1);
-  })
-  .then(() => {
-    server.listen(PORT, HOST, () => {
-      const label = STORE === 'supabase' ? 'Supabase Postgres' : 'local data/db.json';
-      console.log(`\n  ORBIT online → http://${HOST}:${PORT}`);
-      console.log(`  store: ${label} · ${db.tools.length} tools · admin key: ${ADMIN_KEY}\n`);
-    });
+    if (!res.headersSent) sendJson(res, 500, { error: 'Store is not ready: ' + (err.message || err) });
+    else res.end();
   });
+  return ready.then(() => server.emit('request', req, res));
+}
+
+module.exports = { handler, ready, server };
+
+if (require.main === module) {
+  ready
+    .catch((err) => {
+      console.error('[orbit] store boot failed:', err);
+      process.exit(1);
+    })
+    .then(() => {
+      server.listen(PORT, HOST, () => {
+        const label = STORE === 'supabase' ? 'Supabase Postgres' : 'local data/db.json';
+        console.log(`\n  ORBIT online → http://${HOST}:${PORT}`);
+        console.log(`  store: ${label} · ${db.tools.length} tools · admin key: ${ADMIN_KEY}\n`);
+      });
+    });
+}
