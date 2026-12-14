@@ -1071,7 +1071,11 @@ function handler(req, res) {
   return ready.then(() => server.emit('request', req, res));
 }
 
-module.exports = { handler, ready, server };
+// Hosts that load this file as a function need a function as the export.
+module.exports = handler;
+module.exports.handler = handler;
+module.exports.ready = ready;
+module.exports.server = server;
 
 if (require.main === module) {
   ready
