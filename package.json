@@ -1,0 +1,14 @@
+{
+  "name": "orbit-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ORBIT — a sci-fi curated tools directory with live stats, bookmarks, donations and an admin approval panel.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
