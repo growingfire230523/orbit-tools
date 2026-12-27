@@ -38,6 +38,19 @@ function realUrl(req) {
 }
 
 module.exports = (req, res) => {
+  // TEMP probe: shows what this function receives, then goes away.
+  if ((req.url || '').includes('__orbit_debug') || req.headers['x-orbit-debug']) {
+    const body = JSON.stringify({
+      probe: 'orbit-debug-2',
+      url: req.url,
+      real: realUrl(req),
+      matched: req.headers['x-matched-path'] || null,
+      headers: req.headers
+    });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(body);
+    return;
+  }
   req.url = realUrl(req);
   return handler(req, res);
 };
