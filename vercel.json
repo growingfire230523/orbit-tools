@@ -1,6 +1,11 @@
 {
   "version": 2,
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "rewrites": [
+    {
+      "source": "/:path*",
+      "destination": "/api/index?__orbit_path=/:path*"
+    }
+  ],
   "functions": {
     "api/index.js": {
       "includeFiles": "{lib,public,data}/**"
